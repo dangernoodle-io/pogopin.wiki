@@ -1,19 +1,19 @@
-## breadboard server
+## pogo server
 
 Start the MCP server (stdio mode).
 
 ```bash
-breadboard server
+pogo server
 ```
 
 Listens on stdin/stdout for MCP protocol messages. Register as an MCP server with Claude Code or other MCP clients.
 
-## breadboard decode
+## pogo decode
 
 Symbolize ESP-IDF panic backtraces using an ELF file.
 
 ```bash
-breadboard decode --elf <path> --input <text-or-file>
+pogo decode --elf <path> --input <text-or-file>
 ```
 
 - **--elf** — Path to the ELF firmware file [required]

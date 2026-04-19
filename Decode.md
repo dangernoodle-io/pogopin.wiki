@@ -18,15 +18,15 @@ Supported architectures: Xtensa (ESP32, ESP32-S2, ESP32-S3), RISC-V (ESP32-C6, E
 ## CLI Usage
 
 ```bash
-breadboard decode --elf firmware.elf --input "panic text or file"
+pogo decode --elf firmware.elf --input "panic text or file"
 ```
 
 Example with panic file:
 ```bash
-breadboard decode --elf build/firmware.elf --input panic_log.txt
+pogo decode --elf build/firmware.elf --input panic_log.txt
 ```
 
 Example with inline panic text:
 ```bash
-breadboard decode --elf build/firmware.elf --input "Guru Meditation Error: Core 0 panic'ed..."
+pogo decode --elf build/firmware.elf --input "Guru Meditation Error: Core 0 panic'ed..."
 ```
