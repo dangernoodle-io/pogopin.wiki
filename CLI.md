@@ -8,6 +8,16 @@ pogo server
 
 Listens on stdin/stdout for MCP protocol messages. Register as an MCP server with Claude Code or other MCP clients.
 
+### Diagnostic profile
+
+```bash
+pogo server --diagnostic
+# or
+POGOPIN_DIAGNOSTIC=1 pogo server
+```
+
+Registers only read-class tools (observe-only: no writes, flashing, erase, or session start). Server-side enforced — a diagnostic client's `tools/list` never contains a write/destructive tool. Inert by default; omit the flag/env for the full tool surface.
+
 ## pogo decode
 
 Symbolize ESP-IDF panic backtraces using an ELF file.
