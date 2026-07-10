@@ -22,3 +22,44 @@ pogo decode --elf <path> --input <text-or-file>
 Supported architectures: Xtensa (ESP32, ESP32-S2, ESP32-S3), RISC-V (ESP32-C6, ESP32-H2).
 
 Outputs resolved backtrace with symbol names, function offsets, and source locations.
+
+## pogo gpio
+
+Read, drive, or sweep ESP GPIO pins over serial — no firmware required. Operates directly against the ROM/stub bootloader's memory-mapped GPIO registers while the chip is in download mode. By default the chip is left in download mode when the command exits (no reset); pass `--reset-after` to reboot into the app.
+
+Persistent flags (all `gpio` subcommands):
+
+- **--port** — Serial port [required]
+- **--baud** — Baud rate (default 115200)
+- **--reset-mode** — Reset mode: `auto` (default), `default`, `usb_jtag`, `no_reset`
+- **--reset-after** — Reset the chip on exit, booting the app (default: leave the chip in download mode)
+
+### pogo gpio read
+
+```bash
+pogo gpio read <pin> --port <port>
+```
+
+Reads the current level of a single GPIO pin.
+
+### pogo gpio set
+
+```bash
+pogo gpio set <pin> <0|1> --port <port>
+```
+
+Drives a GPIO pin high (`1`) or low (`0`). Refuses to drive **reserved pins** (flash/PSRAM, strapping pins, UART0, USB-JTAG) unless `--include-reserved` is passed — this is a safety gate against bricking a board by driving a pin the chip needs for its own boot/flash path. Input-only or nonexistent pins are always refused, regardless of `--include-reserved`.
+
+- **--include-reserved** — drive pins normally refused as reserved
+
+### pogo gpio sweep
+
+```bash
+pogo gpio sweep [pins] --port <port>
+```
+
+Drives each pin in `[pins]` (a comma-separated list and/or ranges, e.g. `"4,16,17"` or `"0-21"`) in turn, dwelling on each polarity, over a single connection — useful for finding which pin drives an unlabeled LED without reflashing. `[pins]` is optional; with no pins given, sweeps every drivable (non-reserved) pin on the detected chip. Reserved pins are skipped (not refused) by default.
+
+- **--dwell** — how long to hold each polarity before advancing (default 5s)
+- **--both** — drive each pin both high and low (default true)
+- **--include-reserved** — sweep pins normally skipped as reserved (flash/PSRAM, strapping, UART0, USB-JTAG, input-only)
