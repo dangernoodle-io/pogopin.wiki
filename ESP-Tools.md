@@ -137,3 +137,48 @@ esp_nvs_delete(port, namespace, key?, offset?, size?, baud?, reset_mode?)
 - **size** — NVS partition size (default 0x6000)
 - **baud** — Connection baud rate (default 115200)
 - **reset_mode** — Reset mode: auto (default), default, usb_jtag, no_reset
+
+## esp_gpio_read
+Read the current level of a single ESP GPIO pin directly against the ROM/stub bootloader's memory-mapped GPIO registers — no firmware needs to be running. Returns `{pin, level}`.
+
+```
+esp_gpio_read(port, pin, baud?, reset_mode?)
+```
+
+- **port** — Serial port [required]
+- **pin** — GPIO pin number [required]
+- **baud** — Connection baud rate (default 115200)
+- **reset_mode** — Reset mode: auto (default), default, usb_jtag, no_reset
+
+## esp_gpio_set
+Drive a single ESP GPIO pin high or low directly against the ROM/stub bootloader — no firmware needs to be running. `level` accepts true/false or 1/0. Refuses reserved pins (flash/PSRAM, strapping, UART0, USB-JTAG) by default — pass `include_reserved=true` to override. Always refuses input-only/nonexistent pins regardless of `include_reserved` (the underlying error is surfaced verbatim).
+
+⚠️ Destructive — can drive flash/strap/UART pins; see the tool-risk table in the repo `CLAUDE.md` for the authoritative classification.
+
+```
+esp_gpio_set(port, pin, level, include_reserved?, baud?, reset_mode?)
+```
+
+- **port** — Serial port [required]
+- **pin** — GPIO pin number [required]
+- **level** — Level to drive: true/1 for high, false/0 for low [required]
+- **include_reserved** — Drive pins normally refused as reserved (flash/PSRAM, strapping, UART0, USB-JTAG) (default false)
+- **baud** — Connection baud rate (default 115200)
+- **reset_mode** — Reset mode: auto (default), default, usb_jtag, no_reset
+
+## esp_gpio_sweep
+Sweep a set of ESP GPIO pins over a single connection, driving each in turn and dwelling on each polarity — useful for finding which pin drives an unlabeled LED/relay without reflashing. `pins` is a comma-separated list and/or inclusive ranges (e.g. `"4,16,17"` or `"0-21"`); omit or empty to sweep every drivable (non-reserved) pin the detected chip exposes. Reserved pins (flash/PSRAM, strapping, UART0, USB-JTAG, input-only) are skipped by default — pass `include_reserved=true` to force them. Returns `{pins: [{pin, skipped, reason}]}`. Emits MCP progress notifications per pin.
+
+⚠️ Destructive — can drive flash/strap/UART pins; see the tool-risk table in the repo `CLAUDE.md` for the authoritative classification.
+
+```
+esp_gpio_sweep(port, pins?, dwell?, both?, include_reserved?, baud?, reset_mode?)
+```
+
+- **port** — Serial port [required]
+- **pins** — Comma-separated pin list and/or ranges, e.g. "4,16,17" or "0-21" (omit/empty for every drivable pin)
+- **dwell** — Seconds to hold each polarity before advancing (default 5)
+- **both** — Drive each pin both high and low (default true)
+- **include_reserved** — Sweep pins normally skipped as reserved (flash/PSRAM, strapping, UART0, USB-JTAG, input-only) (default false)
+- **baud** — Connection baud rate (default 115200)
+- **reset_mode** — Reset mode: auto (default), default, usb_jtag, no_reset

@@ -22,9 +22,12 @@ Embedded development MCP server. Serial monitoring, ESP-IDF programming, crash d
 - [[ESP-Tools#esp_write_nvs]] — Full NVS partition replace
 - [[ESP-Tools#esp_nvs_set]] — Set NVS keys (read-modify-write)
 - [[ESP-Tools#esp_nvs_delete]] — Delete NVS key or namespace
+- [[ESP-Tools#esp_gpio_read]] — Read a GPIO pin level via the bootloader
+- [[ESP-Tools#esp_gpio_set]] — Drive a GPIO pin high/low
+- [[ESP-Tools#esp_gpio_sweep]] — Sweep/dwell across candidate GPIOs
 
 ### Decode
 - [[Decode#decode_backtrace]] — Symbolize xtensa/riscv32 panic frames
 
 ## Reference
-- [[CLI]] — Subcommands (decode, server)
+- [[CLI]] — Subcommands (decode, server, gpio, statusline)

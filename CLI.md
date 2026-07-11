@@ -73,3 +73,35 @@ Drives each pin in `[pins]` (a comma-separated list and/or ranges, e.g. `"4,16,1
 - **--dwell** — how long to hold each polarity before advancing (default 5s)
 - **--both** — drive each pin both high and low (default true)
 - **--include-reserved** — sweep pins normally skipped as reserved (flash/PSRAM, strapping, UART0, USB-JTAG, input-only)
+
+## pogo statusline
+
+Emit the serial-monitor status line for the current Claude Code session — intended for a `ccstatusline` custom-command segment or any statusline widget that shells out per render.
+
+```bash
+pogo statusline
+```
+
+Reads Claude Code's statusline stdin contract (JSON with `session_id`, `cwd`) and resolves the calling session's identity to filter the live-port view down to that session, checking in order:
+
+1. `POGOPIN_SESSION_ID` env var (host-agnostic override)
+2. `session_id` from the stdin JSON
+3. `CLAUDE_CODE_SESSION_ID` env var
+4. unresolved — renders nothing
+
+Output format, one segment per live port owned by the resolved session, joined by ` | `:
+
+```
+serial: <port basename>@<baud> <mode> <lines>L
+```
+
+e.g. `serial: cu.usbserial-1420@115200 reader 42L`. With no live ports, the default mode prints `serial: idle`; other modes print nothing (see below). Fully fail-open — bad/empty stdin, an unresolved session, or a status-read error all render nothing (or idle text) rather than an error; the command always exits 0.
+
+### Environment variables
+
+- **POGOPIN_SESSION_ID** — overrides session-identity resolution (both the `statusline` consumer above and the `pogo server` producer); takes precedence over stdin `session_id` / `CLAUDE_CODE_SESSION_ID`.
+- **POGOPIN_STATUS_DIR** — overrides the status directory pogo server/statusline read and write (`~/.cache/pogopin/status/` by default); checked live on every call, not just at process start.
+- **POGOPIN_STATUSLINE_MODE** — visibility mode; unknown/empty values fall back to `always`.
+  - **always** (default) — prints `serial: idle` when the session has no live ports; 45s staleness cutoff.
+  - **ports-only** — same 45s staleness cutoff as `always`, but exits silently (no output at all) when there are no live ports, instead of `serial: idle`.
+  - **fresh-only** — tighter 30s staleness cutoff; renders only ports updated within that window, exiting silently when none qualify.
