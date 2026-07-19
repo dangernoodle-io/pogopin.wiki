@@ -82,26 +82,55 @@ Emit the serial-monitor status line for the current Claude Code session — inte
 pogo statusline
 ```
 
-Reads Claude Code's statusline stdin contract (JSON with `session_id`, `cwd`) and resolves the calling session's identity to filter the live-port view down to that session, checking in order:
+Reads Claude Code's statusline stdin contract (JSON with `session_id`, `cwd`) and resolves the calling session's identity, checking in order:
 
 1. `POGOPIN_SESSION_ID` env var (host-agnostic override)
 2. `session_id` from the stdin JSON
 3. `CLAUDE_CODE_SESSION_ID` env var
-4. unresolved — renders nothing
+4. unresolved — `""`
 
-Output format, one segment per live port owned by the resolved session, joined by ` | `:
+Everything renders under a single leading `pogopin: ` label. Own-session ports (owned by the resolved session id) render the original detail segment:
 
 ```
-serial: <port basename>@<baud> <mode> <lines>L
+pogopin: <port basename>@<baud> <mode> <lines>L
 ```
 
-e.g. `serial: cu.usbserial-1420@115200 reader 42L`. With no live ports, the default mode prints `serial: idle`; other modes print nothing (see below). Fully fail-open — bad/empty stdin, an unresolved session, or a status-read error all render nothing (or idle text) rather than an error; the command always exits 0.
+e.g. `pogopin: cu.usbserial-1420@115200 reader 42L`.
+
+**Foreign/unknown-session port indicator (BR-92).** By default, `pogo statusline` also surfaces ports owned by another live session — a heads-up that another Claude Code session (or unrelated `pogo server` process) is holding a serial port. There are three ownership states:
+
+- **own** — the port's session matches this invocation's resolved session id; full detail as above.
+- **foreign** — this invocation's own session id resolved, and the port belongs to a *different*, known session:
+
+  ```
+  pogopin: ⚠ <port basename>
+  ```
+
+- **unknown** — this invocation's own session id never resolved (`""`), so it can't be proven that *any* port is or isn't "own". Rather than red-flagging every session-carrying port as foreign (a false claim of certainty) or silently dropping them, each renders as a distinct, less-alarming collapsed group:
+
+  ```
+  pogopin: ? <port basename>
+  ```
+
+Foreign and unknown groups render first (mutually exclusive per invocation — never both), own groups after, all joined by ` | `:
+
+```
+pogopin: ⚠ ttyACM0 | ttyUSB0@115200 reader 42L
+```
+```
+pogopin: ? ttyACM0 | ? ttyUSB1
+```
+
+A port with no session id recorded (an older or standalone caller), or an empty port path, is skipped entirely.
+
+With nothing to render, the default mode prints `pogopin: idle`; other modes print nothing (see below). Fully fail-open — bad/empty stdin or a status-read error render nothing (or idle text) rather than an error; the command always exits 0.
 
 ### Environment variables
 
 - **POGOPIN_SESSION_ID** — overrides session-identity resolution (both the `statusline` consumer above and the `pogo server` producer); takes precedence over stdin `session_id` / `CLAUDE_CODE_SESSION_ID`.
 - **POGOPIN_STATUS_DIR** — overrides the status directory pogo server/statusline read and write (`~/.cache/pogopin/status/` by default); checked live on every call, not just at process start.
 - **POGOPIN_STATUSLINE_MODE** — visibility mode; unknown/empty values fall back to `always`.
-  - **always** (default) — prints `serial: idle` when the session has no live ports; 45s staleness cutoff.
-  - **ports-only** — same 45s staleness cutoff as `always`, but exits silently (no output at all) when there are no live ports, instead of `serial: idle`.
+  - **always** (default) — prints `pogopin: idle` when there are no foreign or own ports; 45s staleness cutoff.
+  - **ports-only** — same 45s staleness cutoff as `always`, but exits silently (no output at all) when there are no ports, instead of `pogopin: idle`.
   - **fresh-only** — tighter 30s staleness cutoff; renders only ports updated within that window, exiting silently when none qualify.
+- **POGOPIN_STATUSLINE_FOREIGN** — BR-92 interim toggle for the foreign/unknown-session indicator; default on. A case-insensitive `off`/`0`/`false` disables it, falling back to own-ports-only rendering (still under the `pogopin: ` label) — the pre-BR-92 behavior. With the toggle off and an unresolved own session id, nothing renders (matching the pre-BR-92 empty-session-id-means-nothing contract). Superseded by the BR-95 config epic.
